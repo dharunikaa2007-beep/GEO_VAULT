@@ -1,0 +1,277 @@
+
+/*
+  GeoVault Security System
+  Board: Arduino Uno
+  Simulator: Wokwi
+
+  Features:
+  1. Tamper detection using a pushbutton on A3.
+  2. Two location input potentiometers.
+  3. Five consecutive valid location readings.
+  4. LCD1602 status display.
+  5. Face verification through Python (FACE_OK / FACE_FAIL).
+  6. Timeout and access-denied handling.
+
+  Wiring:
+  Tamper button: A3 to GND
+  Location input 1: A0
+  Location input 2: A1
+  Potentiometer outer pins: 5V and GND
+
+  LCD1602 in 4-bit mode:
+  RS -> 12, E -> 11
+  D4 -> 5, D5 -> 4, D6 -> 3, D7 -> 2
+  VSS -> GND, VDD -> 5V
+  RW -> GND, V0 -> GND
+  A -> 5V, K -> GND
+
+  Servo signal -> 9
+  Green LED -> 6
+  Red LED -> 10
+  Buzzer -> 8
+*/
+
+#include <LiquidCrystal.h>
+#include <Servo.h>
+
+// LCD: RS, E, D4, D5, D6, D7
+LiquidCrystal lcd(12, 11, 5, 4, 3, 2);
+
+Servo vaultServo;
+
+const int TAMPER_PIN = A3;
+const int LOCATION_1_PIN = A0;
+const int LOCATION_2_PIN = A1;
+
+const int GREEN_LED_PIN = 6;
+const int RED_LED_PIN = 10;
+const int BUZZER_PIN = 8;
+const int SERVO_PIN = 9;
+
+const int LOCATION_MIN = 400;
+const int LOCATION_MAX = 600;
+const int REQUIRED_READINGS = 5;
+
+const unsigned long READING_INTERVAL_MS = 500;
+const unsigned long FACE_TIMEOUT_MS = 30000;
+
+bool accessGranted = false;
+bool accessDenied = false;
+
+int validReadings = 0;
+String serialLine = "";
+
+void showLCD(const char* line1, const char* line2) {
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print(line1);
+  lcd.setCursor(0, 1);
+  lcd.print(line2);
+}
+
+bool tamperDetected() {
+  // INPUT_PULLUP: HIGH = released, LOW = pressed.
+  return digitalRead(TAMPER_PIN) == LOW;
+}
+
+bool locationIsValid() {
+  int location1 = analogRead(LOCATION_1_PIN);
+  int location2 = analogRead(LOCATION_2_PIN);
+
+  Serial.print("Location 1: ");
+  Serial.print(location1);
+  Serial.print(" | Location 2: ");
+  Serial.println(location2);
+
+  bool firstValid =
+      location1 >= LOCATION_MIN &&
+      location1 <= LOCATION_MAX;
+
+  bool secondValid =
+      location2 >= LOCATION_MIN &&
+      location2 <= LOCATION_MAX;
+
+  return firstValid && secondValid;
+}
+
+void denyAccess(const char* reason) {
+  accessGranted = false;
+  accessDenied = true;
+
+  digitalWrite(GREEN_LED_PIN, LOW);
+  digitalWrite(RED_LED_PIN, HIGH);
+
+  vaultServo.write(0);
+  tone(BUZZER_PIN, 1000, 700);
+
+  showLCD("ACCESS DENIED", "Check Security");
+
+  Serial.print("ACCESS DENIED: ");
+  Serial.println(reason);
+}
+
+bool waitForFaceVerification() {
+  Serial.println("AUTH_REQUEST:1");
+  Serial.println("Waiting for Python face verification...");
+  Serial.println("Expected response: FACE_OK or FACE_FAIL");
+
+  showLCD("Face Required", "Check Camera");
+
+  unsigned long startTime = millis();
+  serialLine = "";
+
+  while (millis() - startTime < FACE_TIMEOUT_MS) {
+    if (tamperDetected()) {
+      Serial.println("TAMPER ALERT!");
+      denyAccess("Tamper detected during face verification.");
+      return false;
+    }
+
+    while (Serial.available() > 0) {
+      char c = (char)Serial.read();
+
+      if (c == '\n' || c == '\r') {
+        serialLine.trim();
+
+        if (serialLine == "FACE_OK") {
+          Serial.println("Face verification successful.");
+          return true;
+        }
+
+        if (serialLine == "FACE_FAIL") {
+          Serial.println("Face verification failed.");
+          denyAccess("Face not recognized.");
+          return false;
+        }
+
+        if (serialLine.length() > 0) {
+          Serial.print("Invalid response: ");
+          Serial.println(serialLine);
+        }
+
+        serialLine = "";
+      } else if (serialLine.length() < 30) {
+        serialLine += c;
+      }
+    }
+
+    delay(10);
+  }
+
+  denyAccess("Face verification timed out.");
+  return false;
+}
+
+void runGeoVault() {
+  validReadings = 0;
+
+  Serial.println();
+  Serial.println("Checking location...");
+
+  showLCD("Checking Location", "Please wait...");
+
+  while (validReadings < REQUIRED_READINGS) {
+    if (tamperDetected()) {
+      Serial.println("TAMPER ALERT!");
+      denyAccess("Tamper button pressed.");
+      return;
+    }
+
+    if (locationIsValid()) {
+      validReadings++;
+
+      Serial.print("Valid location reading: ");
+      Serial.print(validReadings);
+      Serial.print("/");
+      Serial.println(REQUIRED_READINGS);
+
+      lcd.setCursor(0, 0);
+      lcd.print("Location Valid  ");
+      lcd.setCursor(0, 1);
+      lcd.print("Readings: ");
+      lcd.print(validReadings);
+      lcd.print("/5    ");
+    } else {
+      validReadings = 0;
+
+      Serial.println("Invalid location. Counter reset.");
+
+      showLCD("Invalid Location", "Adjust Pot 1/2");
+    }
+
+    if (validReadings < REQUIRED_READINGS) {
+      delay(READING_INTERVAL_MS);
+    }
+  }
+
+  Serial.println("Location validated.");
+
+  showLCD("Location Valid", "Face Required");
+
+  if (waitForFaceVerification()) {
+    if (tamperDetected()) {
+      Serial.println("TAMPER ALERT!");
+      denyAccess("Tamper detected before access grant.");
+      return;
+    }
+
+    accessGranted = true;
+    accessDenied = false;
+
+    digitalWrite(RED_LED_PIN, LOW);
+    digitalWrite(GREEN_LED_PIN, HIGH);
+
+    noTone(BUZZER_PIN);
+    tone(BUZZER_PIN, 1500, 200);
+
+    // Unlock servo. Adjust angle to suit your model.
+    vaultServo.write(90);
+
+    showLCD("ACCESS GRANTED", "Vault Unlocked");
+
+    Serial.println("========================");
+    Serial.println("ACCESS GRANTED!");
+    Serial.println("GeoVault unlocked.");
+    Serial.println("========================");
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+
+  pinMode(TAMPER_PIN, INPUT_PULLUP);
+  pinMode(GREEN_LED_PIN, OUTPUT);
+  pinMode(RED_LED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+
+  digitalWrite(GREEN_LED_PIN, LOW);
+  digitalWrite(RED_LED_PIN, LOW);
+
+  vaultServo.attach(SERVO_PIN);
+  vaultServo.write(0);
+
+  lcd.begin(16, 2);
+  showLCD("GeoVault Ready", "System Armed");
+
+  Serial.println("GeoVault ready.");
+  Serial.println("Baud rate: 9600");
+  Serial.println("Location must be valid for 5 readings.");
+  Serial.println("System armed.");
+}
+
+void loop() {
+  // Keep the system locked after a grant or denial.
+  // Restart the simulation to run another test.
+  if (accessGranted || accessDenied) {
+    delay(100);
+    return;
+  }
+
+  if (tamperDetected()) {
+    Serial.println("TAMPER ALERT!");
+    denyAccess("Tamper button pressed.");
+    return;
+  }
+
+  runGeoVault();
+}

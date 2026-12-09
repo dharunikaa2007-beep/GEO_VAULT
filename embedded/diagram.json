@@ -1,0 +1,255 @@
+
+{
+  "version": 1,
+  "author": "amrutha tummala",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "wokwi-arduino-uno",
+      "id": "uno",
+      "top": 48.6,
+      "left": 191.4,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot1",
+      "top": -10.9,
+      "left": 508.6,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-potentiometer",
+      "id": "pot2",
+      "top": 94.7,
+      "left": 508.6,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 236.6,
+      "left": 643.2,
+      "attrs": {
+        "color": "green",
+        "xray": "1"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "servo1",
+      "top": -59.6,
+      "left": -57.6,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": 108,
+      "left": 78.6,
+      "attrs": {
+        "volume": "0.1"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": -70.8,
+      "left": 339.8,
+      "attrs": {
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": -70.8,
+      "left": 215,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -236.57,
+      "left": 227.2,
+      "attrs": {}
+    }
+  ],
+  "connections": [
+    [
+      "pot2:SIG",
+      "uno:A0",
+      "green",
+      ["v115.2", "h-154"]
+    ],
+    [
+      "pot2:VCC",
+      "uno:5V",
+      "red",
+      ["v134.4", "h-202.4", "v-57.6"]
+    ],
+    [
+      "pot2:GND",
+      "uno:GND.2",
+      "black",
+      ["v124.8", "h-172.8"]
+    ],
+    [
+      "pot1:SIG",
+      "uno:A1",
+      "green",
+      ["v28.8", "h-58", "v182.4", "h-76.8"]
+    ],
+    [
+      "pot1:VCC",
+      "uno:5V",
+      "red",
+      ["v28.8", "h37.6", "v230.4", "h-249.6"]
+    ],
+    [
+      "pot1:GND",
+      "uno:GND.2",
+      "black",
+      ["v19.2", "h-57.6", "v182.4", "h-105.6"]
+    ],
+    [
+      "lcd1:VSS",
+      "uno:GND.1",
+      "black",
+      ["v28.8", "h76.8"]
+    ],
+    [
+      "lcd1:VDD",
+      "uno:5V",
+      "red",
+      ["v19.2", "h-76.7", "v230.4", "h182.4"]
+    ],
+    [
+      "lcd1:V0",
+      "uno:GND.1",
+      "green",
+      ["v19.2", "h57.3"]
+    ],
+    [
+      "lcd1:RW",
+      "uno:GND.1",
+      "green",
+      ["v9.6", "h38.3"]
+    ],
+    [
+      "lcd1:RS",
+      "uno:12",
+      "green",
+      ["v38.4", "h67.5"]
+    ],
+    [
+      "lcd1:E",
+      "uno:11",
+      "green",
+      ["v19.2", "h57.6"]
+    ],
+    [
+      "lcd1:D4",
+      "uno:5",
+      "green",
+      ["v9.6", "h76.8"]
+    ],
+    [
+      "lcd1:D5",
+      "uno:4",
+      "green",
+      ["v28.8", "h67.3"]
+    ],
+    [
+      "lcd1:D6",
+      "uno:3",
+      "green",
+      ["v19.2", "h77"]
+    ],
+    [
+      "lcd1:D7",
+      "uno:2",
+      "green",
+      ["v19.2", "h77.1"]
+    ],
+    [
+      "lcd1:A",
+      "uno:5V",
+      "green",
+      ["v76.8", "h326.3", "v374.4", "h-364.8"]
+    ],
+    [
+      "lcd1:K",
+      "uno:GND.1",
+      "green",
+      ["v9.6", "h67.2", "v124.8", "h-163.2"]
+    ],
+    [
+      "servo1:V+",
+      "uno:5V",
+      "red",
+      ["h0"]
+    ],
+    [
+      "servo1:PWM",
+      "uno:9",
+      "green",
+      ["h0"]
+    ],
+    [
+      "servo1:GND",
+      "uno:GND.3",
+      "black",
+      ["h-76.8", "v336", "h518.4"]
+    ],
+    [
+      "bz1:2",
+      "uno:8",
+      "green",
+      ["v19.2", "h57.2", "v-201.6", "h192"]
+    ],
+    [
+      "bz1:1",
+      "uno:GND.3",
+      "green",
+      ["v76.8", "h268.8"]
+    ],
+    [
+      "led1:A",
+      "uno:6",
+      "green",
+      ["v19.2", "h19.2"]
+    ],
+    [
+      "led1:C",
+      "uno:GND.1",
+      "green",
+      ["v0", "h-47.6"]
+    ],
+    [
+      "led2:A",
+      "uno:10",
+      "green",
+      ["v48", "h105.6"]
+    ],
+    [
+      "led2:C",
+      "uno:GND.1",
+      "green",
+      ["v9.6", "h77.2"]
+    ],
+    [
+      "btn1:1.l",
+      "uno:A3",
+      "green",
+      ["h-38.4", "v76.8", "h-172.8"]
+    ],
+    [
+      "btn1:2.r",
+      "uno:GND.2",
+      "green",
+      ["h38.6", "v134.6", "h-19.2"]
+    ]
+  ],
+  "dependencies": {}
+}
